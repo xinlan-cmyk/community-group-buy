@@ -1,0 +1,101 @@
+server:
+  port: 8003
+spring:
+  cloud:
+    stream:
+      bindings:
+        # 订单创建事件 - 输出
+        orderCreated-out-0:
+          destination: order.created
+          content-type: application/json
+          producer:
+            partition-key-expression: headers['partitionKey']
+            partition-count: 3
+        # 订单支付事件 - 输出
+        orderPaid-out-0:
+          destination: order.paid
+          content-type: application/json
+        # 订单取消事件 - 输出
+        orderCancelled-out-0:
+          destination: order.cancelled
+          content-type: application/json
+        # 订单送达事件 - 输入
+        orderDelivered-in-0:
+          destination: order.delivered
+          content-type: application/json
+          group: order-service-group
+          consumer:
+            max-attempts: 3
+            back-off-initial-interval: 1000
+            back-off-multiplier: 2.0
+        # 库存扣减成功事件 - 输入
+        inventoryDeducted-in-0:
+          destination: inventory.deducted
+          content-type: application/json
+          group: order-service-group
+        # 库存扣减失败事件 - 输入
+        inventoryFailed-in-0:
+          destination: inventory.failed
+          content-type: application/json
+          group: order-service-group
+      rabbit:
+        bindings:
+          orderCreated-out-0:
+            producer:
+              exchange-type: topic
+              declare-exchange: true
+          orderPaid-out-0:
+            producer:
+              exchange-type: topic
+              declare-exchange: true
+          orderCancelled-out-0:
+            producer:
+              exchange-type: topic
+              declare-exchange: true
+          orderDelivered-in-0:
+            consumer:
+              auto-bind-dlq: true
+              acknowledge-mode: manual
+              requeue-rejected: false
+          inventoryDeducted-in-0:
+            consumer:
+              auto-bind-dlq: true
+              acknowledge-mode: manual
+          inventoryFailed-in-0:
+            consumer:
+              auto-bind-dlq: true
+              acknowledge-mode: manual
+      function:
+        definition: orderDelivered;inventoryDeducted;inventoryFailed
+  rabbitmq:
+    host: localhost
+    port: 5672
+    username: guest
+    password: guest
+    listener:
+      simple:
+        retry:
+          enabled: true
+          max-attempts: 3
+          initial-interval: 1000
+          multiplier: 2.0
+          max-interval: 10000
+  nacos:
+    discovery:
+      server-addr: localhost:8848
+  application:
+    name: cgb-order-service
+  datasource:
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    url: jdbc:mysql://localhost:3306/cgb_order?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai
+    username: root
+    password: 1234567
+# Sentinel 配置
+sentinel:
+  transport:
+    dashboard: localhost:8080
+    port: 8719
+mybatis:
+  mapper-locations: classpath:mapper/*.xml
+  configuration:
+    map-underscore-to-camel-case: true

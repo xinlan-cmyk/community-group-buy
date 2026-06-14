@@ -1,0 +1,60 @@
+server:
+  port: 8002
+spring:
+  cloud:
+    stream:
+      bindings:
+        # 订单创建事件 - 输入
+        orderCreated-in-0:
+          destination: order.created
+          content-type: application/json
+          group: product-service-group
+        # 订单取消事件 - 输入
+        orderCancelled-in-0:
+          destination: order.cancelled
+          content-type: application/json
+          group: product-service-group
+        # 库存扣减成功事件 - 输出
+        inventoryDeducted-out-0:
+          destination: inventory.deducted
+          content-type: application/json
+        # 库存扣减失败事件 - 输出
+        inventoryFailed-out-0:
+          destination: inventory.failed
+          content-type: application/json
+      rabbit:
+        bindings:
+          orderCreated-in-0:
+            consumer:
+              auto-bind-dlq: true
+              acknowledge-mode: manual
+          orderCancelled-in-0:
+            consumer:
+              auto-bind-dlq: true
+              acknowledge-mode: manual
+      function:
+        definition: orderCreated;orderCancelled
+  rabbitmq:
+    host: localhost
+    port: 5672
+    username: guest
+    password: guest
+  nacos:
+    discovery:
+      server-addr: localhost:8848
+  application:
+    name: cgb-product-service
+  datasource:
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    url: jdbc:mysql://localhost:3306/cgb_product?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai
+    username: root
+    password: 1234567
+# Sentinel 配置
+sentinel:
+  transport:
+    dashboard: localhost:8080
+    port: 8720
+mybatis:
+  mapper-locations: classpath:mapper/*.xml
+  configuration:
+    map-underscore-to-camel-case: true

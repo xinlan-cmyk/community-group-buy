@@ -1,0 +1,63 @@
+server:
+  port: 8080
+
+spring:
+  main:
+    web-application-type: reactive
+  application:
+    name: cgb-gateway
+  cloud:
+    nacos:
+      discovery:
+        server-addr: localhost:8848
+    gateway:
+      discovery:
+        locator:
+          enabled: true
+          lower-case-service-id: true
+      routes:
+        - id: user-route
+          uri: lb://cgb-user-service
+          predicates:
+            - Path=/api/users/**
+        - id: product-route
+          uri: lb://cgb-product-service
+          predicates:
+            - Path=/api/products/**
+        - id: order-route
+          uri: lb://cgb-order-service
+          predicates:
+            - Path=/api/orders/**
+        - id: cart-route
+          uri: lb://cgb-product-service
+          predicates:
+            - Path=/api/cart/**
+        - id: delivery-route
+          uri: lb://cgb-delivery-service
+          predicates:
+            - Path=/api/deliveries/**
+    sentinel:
+      transport:
+        dashboard: localhost:8080
+        port: 8719
+      scg:
+        fallback:
+          mode: response
+          response-status: 429
+          response-body: '{"code": 429, "message": "请求过于频繁，请稍后重试"}'
+
+# 日志配置
+logging:
+  level:
+    org.springframework.cloud.gateway: DEBUG
+    org.springframework.web.reactive: DEBUG
+
+# Sentinel 网关限流规则（供 @Value 读取的示例）
+sentinel:
+  gateway-rules:
+    - resource-name: user-route
+      count: 100
+    - resource-name: product-route
+      count: 200
+    - resource-name: order-route
+      count: 150
